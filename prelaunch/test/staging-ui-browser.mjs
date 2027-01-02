@@ -24,7 +24,7 @@ try{
   await page.goto(origin+'/');await page.locator('#synthetic-widget').waitFor();
   await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.locator('h1').textContent(),'Great things take preparation.');
-  assert.equal(await page.locator('.wordmark').evaluate(el=>getComputedStyle(el).gap),'8px');
+  assert.equal(await page.locator('.wordmark').evaluate(el=>window.getComputedStyle(el).gap),'8px');
   assert.equal(await page.locator('#synthetic-widget').textContent(),'Private staging — no real signup');
   assert.equal(await page.locator('button[type=submit]').isDisabled(),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
@@ -45,9 +45,9 @@ try{
   await page.locator('button[type=submit]').click();
   await page.waitForURL('**/check-your-inbox/');assert.equal(await page.locator('h1').textContent(),'Check your inbox.');
   assert.equal(await page.locator('.preview-label').count(),1);
-  assert.equal(await page.locator('.brand').evaluate(el=>getComputedStyle(el).gap),'8px');
+  assert.equal(await page.locator('.brand').evaluate(el=>window.getComputedStyle(el).gap),'8px');
   const art=page.locator('.mail-flight'),plane=page.locator('.flight-plane');
-  assert.equal(await art.getAttribute('aria-hidden'),'true');assert.equal(await plane.evaluate(el=>getComputedStyle(el).animationName),'none');
+  assert.equal(await art.getAttribute('aria-hidden'),'true');assert.equal(await plane.evaluate(el=>window.getComputedStyle(el).animationName),'none');
   const positions=await page.evaluate(()=>{const a=document.querySelector('.mail-flight').getBoundingClientRect(),b=document.querySelector('a.primary').getBoundingClientRect(),c=document.querySelector('.card').getBoundingClientRect();return {art:{left:a.left,top:a.top,bottom:a.bottom,right:a.right},cta:{bottom:b.bottom},card:{right:c.right},scrollHeight:document.documentElement.scrollHeight}});
   assert.ok(positions.scrollHeight<=height+1,'inbox page scroll '+JSON.stringify(positions));
   if(width<=960)assert.ok(positions.art.top>=positions.cta.bottom,'mobile artwork must follow the CTA');
@@ -56,10 +56,10 @@ try{
   await page.screenshot({path:resolve(output,'staging-inbox-'+size+'.png'),fullPage:width===390});
   if(width===1440||width===390){
     await page.emulateMedia({reducedMotion:'no-preference'});await page.reload();await page.locator('.flight-plane').waitFor();
-    assert.equal(await page.locator('.flight-plane').evaluate(el=>getComputedStyle(el).animationName),'mail-flight-in');
+    assert.equal(await page.locator('.flight-plane').evaluate(el=>window.getComputedStyle(el).animationName),'mail-flight-in');
     const motion=await page.locator('.flight-plane').evaluate(async el=>{
       const a=el.getAnimations()[0];if(!a)throw Error('No flight animation');
-      a.pause();a.currentTime=200;const start=getComputedStyle(el).transform;a.currentTime=850;const middle=getComputedStyle(el).transform;a.currentTime=1700;const end=getComputedStyle(el).transform;
+      a.pause();a.currentTime=200;const start=window.getComputedStyle(el).transform;a.currentTime=850;const middle=window.getComputedStyle(el).transform;a.currentTime=1700;const end=window.getComputedStyle(el).transform;
       return {start,middle,end,duration:a.effect.getTiming().duration,iterations:a.effect.getTiming().iterations};
     });
     assert.equal(motion.duration,1700);assert.equal(motion.iterations,1);assert.notEqual(motion.start,motion.middle);assert.notEqual(motion.middle,motion.end);
@@ -67,11 +67,11 @@ try{
     await page.screenshot({path:resolve(output,'staging-inbox-flight-'+size+'.png'),fullPage:true});
     await page.locator('.flight-plane').evaluate(el=>{const a=el.getAnimations()[0];a.finish()});
     await page.emulateMedia({reducedMotion:'reduce'});
-    assert.equal(await page.locator('.flight-plane').evaluate(el=>getComputedStyle(el).animationName),'none');
+    assert.equal(await page.locator('.flight-plane').evaluate(el=>window.getComputedStyle(el).animationName),'none');
     console.log('Mail-flight animation '+size+': '+JSON.stringify(motion));
     await page.goto(origin+'/boarding-pass/');await page.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())));
     assert.equal(await page.locator('a.cta').getAttribute('href'),'/confirm-boarding/');
-    assert.equal(await page.locator('img[src*=logo-v2]').evaluate(el=>getComputedStyle(el.parentElement).paddingRight),'8px');
+    assert.equal(await page.locator('img[src*=logo-v2]').evaluate(el=>window.getComputedStyle(el.parentElement).paddingRight),'8px');
     await page.screenshot({path:resolve(output,'staging-email-'+size+'.png'),fullPage:true});
     for(const [action,target] of [['confirm-boarding','boarding-confirmed'],['unsubscribe','unsubscribed']]){
       await page.goto(origin+'/'+action+'/');await page.locator('#confirm:not([disabled])').waitFor();assert.equal(await page.locator('.preview-label').count(),1);
