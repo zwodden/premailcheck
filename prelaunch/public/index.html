@@ -52,7 +52,7 @@
 body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
 .layout-grid{display:grid;grid-template-columns:repeat(var(--grid-columns),minmax(0,1fr));column-gap:var(--grid-gap);margin-inline:var(--grid-margin)}
 header{align-items:center;padding-block:var(--space-24)}
-.wordmark{grid-column:1/span 5;display:inline-flex;align-items:center;gap:var(--space-16);font-size:var(--size-body);font-weight:600;line-height:1.5;letter-spacing:-.025em;min-width:0}
+.wordmark{grid-column:1/span 5;display:inline-flex;align-items:center;gap:var(--space-8);font-size:var(--size-body);font-weight:600;line-height:1.5;letter-spacing:-.025em;min-width:0}
 .wordmark img{display:block;width:32px;height:32px;flex:none}
 .status,.eyebrow{font-size:var(--size-small);font-weight:500;line-height:1.5;letter-spacing:.025em;color:var(--muted)}
 .status{grid-column:-5/-1;justify-self:end;white-space:nowrap}
@@ -86,11 +86,18 @@ footer span{grid-column:1/-1}
 .waitlist button{display:flex;align-items:center;justify-content:center;gap:var(--space-8);width:100%;min-height:48px;margin-top:var(--space-16);padding:var(--space-8) var(--space-16);border:0;border-radius:var(--space-8);background:var(--accent);color:var(--canvas);font:600 var(--size-body)/1.5 var(--sans);cursor:pointer;transition:background-color var(--motion-time) var(--motion-ease),transform var(--motion-time) var(--motion-ease)}
 .waitlist button:disabled{background:var(--muted);color:var(--canvas);cursor:not-allowed}
 .waitlist button[data-state=loading],.waitlist button[data-state=success]{background:var(--accent);cursor:default}
-.button-arrow{display:inline-block;transition:transform var(--motion-time) var(--motion-ease)}
+.button-arrow{position:relative;display:inline-block;inline-size:1em;flex:none;transition:transform var(--motion-time) var(--motion-ease)}
+/* Keep the button label, dimensions and form layout stable during the request. */
+.waitlist button:is([data-state=loading],[data-state=success]) .button-arrow{color:transparent}
+.waitlist button:is([data-state=loading],[data-state=success]) .button-arrow::after{content:"";position:absolute;inset:50% auto auto 50%;inline-size:.875em;block-size:.875em;box-sizing:border-box;margin:-.4375em 0 0 -.4375em;border:2px solid var(--canvas);border-inline-end-color:transparent;border-radius:50%;animation:waitlist-spin .8s linear infinite}
+@keyframes waitlist-spin{to{transform:rotate(360deg)}}
+.waitlist[data-state=loading] #signup-result,.waitlist[data-state=success] #signup-result{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+@media(prefers-reduced-motion:reduce){.waitlist button:is([data-state=loading],[data-state=success]) .button-arrow::after{animation:none}}
+
 .waitlist a{color:var(--ink);text-underline-offset:var(--space-4);transition:color var(--motion-time) var(--motion-ease)}
 @media(hover:hover){.waitlist button:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 82%,var(--ink))}.waitlist button:not(:disabled):hover .button-arrow{transform:translateX(2px)}.waitlist a:hover{color:var(--accent)}.waitlist input[type=email]:not(:disabled):hover{border-color:var(--ink)}}
 .waitlist button:not(:disabled):active{transform:scale(.97);transition-duration:0ms}
-.waitlist .notice,.waitlist #signup-result{font-size:var(--size-small);line-height:1.5;margin-top:var(--space-8)}
+.waitlist .notice,.waitlist #signup-result,.waitlist #inbox-link{font-size:var(--size-small);line-height:1.5;margin-top:var(--space-8)}
 .waitlist #signup-result:empty{margin-top:0}
 .waitlist #captcha{margin-top:var(--space-8);min-height:65px;max-width:100%}
 .trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -120,7 +127,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 }
 @media(max-width:960px){
   header{padding-block:var(--space-16)}
-  .wordmark{grid-column:1/span 2;gap:var(--space-8)}
+  .wordmark{grid-column:1/span 2}
   .status{grid-column:3/-1}
   main{padding-block:var(--space-24);row-gap:var(--space-16);grid-template-rows:auto auto auto;align-content:start;align-items:start}
   .content,.scene,.waitlist{grid-column:1/-1}
@@ -233,8 +240,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 <button type="submit" disabled><span class="button-label">Join the boarding list</span> <span class="button-arrow" aria-hidden="true">→</span></button>
 <p class="notice">Only launch-related updates. Unsubscribe anytime.</p>
 <p id="signup-result" role="status" aria-live="polite"></p>
+<a id="inbox-link" href="/check-your-inbox/" hidden>Continue to inbox instructions</a>
 </form>
-<script src="/waitlist.js?v=0.1.12" defer></script>
+<script src="/waitlist.js?v=0.1.13" defer></script>
 <script src="/hero-ui.js?v=0.1.10" defer></script>
 </main>
 <footer class="layout-grid"><span>© PreMailCheck</span></footer>
