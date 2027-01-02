@@ -57,18 +57,25 @@ try{
   if(width===1440||width===390){
     await page.emulateMedia({reducedMotion:'no-preference'});await page.reload();await page.locator('.flight-plane').waitFor();
     assert.equal(await page.locator('.flight-plane').evaluate(el=>window.getComputedStyle(el).animationName),'mail-flight-in');
-    const motion=await page.locator('.flight-plane').evaluate(async el=>{
+    const motion=await page.locator('.flight-plane').evaluate(el=>{
       const a=el.getAnimations()[0];if(!a)throw Error('No flight animation');
-      a.pause();a.currentTime=200;const start=window.getComputedStyle(el).transform;a.currentTime=850;const middle=window.getComputedStyle(el).transform;a.currentTime=1700;const end=window.getComputedStyle(el).transform;
-      return {start,middle,end,duration:a.effect.getTiming().duration,iterations:a.effect.getTiming().iterations};
+      const box=()=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};
+      a.pause();const frames=[];
+      for(let t=0;t<=1600;t+=100){a.currentTime=t;frames.push({t,distance:parseFloat(window.getComputedStyle(el).offsetDistance),...box()})}
+      return {frames,duration:a.effect.getTiming().duration,iterations:a.effect.getTiming().iterations,keyframes:a.effect.getKeyframes().length};
     });
-    assert.equal(motion.duration,1700);assert.equal(motion.iterations,1);assert.notEqual(motion.start,motion.middle);assert.notEqual(motion.middle,motion.end);
-    await page.locator('.flight-plane').evaluate(el=>{const a=el.getAnimations()[0];a.currentTime=700});
+    assert.equal(motion.duration,1600);assert.equal(motion.iterations,1);assert.equal(motion.keyframes,2);
+    assert.equal(motion.frames[0].distance,0);assert.equal(motion.frames.at(-1).distance,100);
+    assert.ok(motion.frames.every((f,i)=>i===0||f.distance>motion.frames[i-1].distance),'motion distance must advance continuously');
+    assert.ok(motion.frames.at(-1).x>motion.frames[0].x+40,'plane did not travel across the illustration');
+    await page.locator('.flight-plane').evaluate(el=>{el.getAnimations()[0].currentTime=700});
     await page.screenshot({path:resolve(output,'staging-inbox-flight-'+size+'.png'),fullPage:true});
-    await page.locator('.flight-plane').evaluate(el=>{const a=el.getAnimations()[0];a.finish()});
+    await page.locator('.flight-plane').evaluate(el=>{el.getAnimations()[0].finish()});
     await page.emulateMedia({reducedMotion:'reduce'});
     assert.equal(await page.locator('.flight-plane').evaluate(el=>window.getComputedStyle(el).animationName),'none');
-    console.log('Mail-flight animation '+size+': '+JSON.stringify(motion));
+    const still=await plane.boundingBox();const final=motion.frames.at(-1);
+    assert.ok(Math.abs(still.x-final.x)<2&&Math.abs(still.y-final.y)<2,'animated plane must finish at the reduced-motion pose '+JSON.stringify({still,final}));
+    console.log('Continuous mail-flight '+size+': '+JSON.stringify(motion));
     await page.goto(origin+'/boarding-pass/');await page.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())));
     assert.equal(await page.locator('a.cta').getAttribute('href'),'/confirm-boarding/');
     assert.equal(await page.locator('img[src*=logo-v2]').evaluate(el=>window.getComputedStyle(el.parentElement).paddingRight),'8px');
@@ -83,6 +90,39 @@ try{
     assert.ok(requests.every(([method,source,path])=>method==='GET'&&source===origin&&!path.startsWith('/api/')));
   }
   await context.close();
+ }
+ // Fresh browser contexts + a deliberately gated font response prove that the
+ // optional font cannot replace a visible fallback on either primary screen.
+ for(const [width,height] of [[1440,900],[390,844]])for(const path of ['/','/check-your-inbox/']){
+  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce'});
+  const page=await context.newPage();let releaseFont;const gate=new Promise(resolve=>{releaseFont=resolve});
+  let fontRequested=false;
+  await page.route('**/*',async route=>{
+   const req=route.request(),url=new URL(req.url());
+   if(url.origin!==origin||req.method()!=='GET'||url.pathname.startsWith('/api/'))return route.abort();
+   const p=resolve(dir,'.'+(url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname));
+   if(!p.startsWith(dir+'/')||!existsSync(p))return route.abort();
+   if(url.pathname==='/Geist-Variable.woff2'){fontRequested=true;await gate}
+   return route.fulfill({body:readFileSync(p),contentType:types[p.split('.').pop()]||'application/octet-stream',headers:{'Content-Security-Policy':csp}});
+  });
+  const geometry=()=>page.evaluate(()=>{
+   const coords=r=>[r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100);
+   return [...document.querySelectorAll('h1, main p, .wordmark, .brand, .primary, button[type=submit]')].filter(el=>el.getBoundingClientRect().height).map(el=>{
+    const range=document.createRange();range.selectNodeContents(el);
+    return {text:el.textContent.trim(),box:coords(el.getBoundingClientRect()),lines:[...range.getClientRects()].map(coords)};
+   });
+  });
+  try{
+   await page.goto(origin+path,{waitUntil:'domcontentloaded'});
+   if(path==='/')await page.locator('#synthetic-widget').waitFor();
+   await page.waitForTimeout(350);assert.ok(fontRequested,'font preload must request Geist');
+   assert.equal(await page.locator('h1').isVisible(),true);
+   const before=await geometry();
+   const response=page.waitForResponse(r=>r.url().endsWith('/Geist-Variable.woff2'));
+   releaseFont();await response;await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(150);
+   const after=await geometry();assert.deepEqual(after,before,'slow font caused visible geometry change '+width+' '+path);
+   console.log('Delayed font settled without text or layout changes: '+width+' '+path);
+  }finally{releaseFont();await context.close()}
  }
  console.log('Staged static asset browser QA passed at desktop and mobile viewport sizes; no API or external requests.');
 }finally{await browser.close()}

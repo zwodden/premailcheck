@@ -42,12 +42,18 @@ footer a{grid-column:8/-1;justify-self:end}
 .plane-sheet{stroke:var(--ink);fill:var(--canvas)}
 .plane-fold,.plane-crease{stroke:var(--ink)}
 .plane-accent{stroke:var(--accent)}
-.mail-flight--animated .flight-plane{transform-origin:0 0;animation:mail-flight-in 1.7s var(--motion-ease) both}
-@keyframes mail-flight-in{
-  0%{transform:translate(40px,257px) rotate(-38deg) scale(.76)}
-  36%{transform:translate(142px,108px) rotate(-5deg) scale(.9)}
-  72%{transform:translate(222px,134px) rotate(16deg)}
-  100%{transform:translate(282px,155px) rotate(-9deg)}
+/* A single C1-continuous path, one easing curve, natural tangent rotation.
+   Browsers without motion-path support and reduced-motion users keep the SVG's still pose. */
+@supports(offset-path:path("M0 0L1 1")){
+  @media(prefers-reduced-motion:no-preference){
+    .mail-flight--animated .flight-plane{
+      transform:none;transform-box:view-box;transform-origin:0 0;
+      offset-anchor:0 0;offset-path:path("M48 257C100 257 75 105 150 107C225 109 237 162 282 155");
+      offset-rotate:auto;offset-distance:100%;
+      animation:mail-flight-in 1.6s cubic-bezier(.25,.1,.35,1) both
+    }
+    @keyframes mail-flight-in{from{offset-distance:0%}to{offset-distance:100%}}
+  }
 }
 @media(max-width:960px){
   main:has(.mail-flight){align-content:center;row-gap:var(--space-24)}
