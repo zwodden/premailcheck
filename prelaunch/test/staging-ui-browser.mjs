@@ -8,7 +8,7 @@ const csp=readFileSync(resolve(dir,'_headers'),'utf8').match(/Content-Security-P
 assert.match(csp,/connect-src 'none'/);assert.match(csp,/form-action 'none'/);
 const origin='https://staging.premailcheck.com';
 const types={html:'text/html',js:'application/javascript',svg:'image/svg+xml',png:'image/png',woff2:'font/woff2',css:'text/css'};
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox'],executablePath:process.env.CHROMIUM_PATH||undefined});
 try{
  for(const [width,height] of [[1440,900],[390,844],[1366,768],[1280,720],[1280,650]]){
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce'});
@@ -35,12 +35,17 @@ try{
   }else assert.ok(layout.scrollHeight<=height+1&&layout.footerBottom<=height+1,'desktop scroll '+JSON.stringify(layout));
   const size=width===1440||width===390?String(width):width+'x'+height;
   await page.screenshot({path:resolve(output,'staging-'+size+'.png'),fullPage:width===390});
-  await page.locator('#email').fill('synthetic@example.com');await page.locator('input[name=consent]').check();
+  await page.locator('#email').fill('invalid');assert.equal(await page.locator('button[type=submit]').isDisabled(),true);
+  await page.locator('#email').fill('synthetic@example.com');assert.equal(await page.locator('button[type=submit]').isEnabled(),true);
+  await page.locator('button[type=submit]').click();assert.match(await page.locator('#consent-warning').textContent(),/required consent box/);
+  assert.equal(await page.locator('input[name=consent]').getAttribute('aria-invalid'),'true');
+  await page.screenshot({path:resolve(output,'staging-consent-'+size+'.png'),fullPage:width===390});
+  await page.locator('input[name=consent]').check();assert.equal(await page.locator('#consent-warning').textContent(),'');
   await page.locator('button[type=submit]').click();await page.locator('button[data-state=loading]').waitFor();
-  await page.locator('button[data-state=error]').waitFor();
-  assert.match(await page.locator('#signup-result').textContent(),/no signup created and no email was sent/);
+  await page.waitForURL('**/check-your-inbox/');assert.equal(await page.locator('h1').textContent(),'Check your inbox.');
+  assert.equal(await page.locator('.preview-label').count(),1);
   assert.ok(requests.every(([method,source,path])=>method==='GET'&&source===origin&&!path.startsWith('/api/')));
-  await page.screenshot({path:resolve(output,'staging-retry-'+size+'.png'),fullPage:width===390});
+  await page.screenshot({path:resolve(output,'staging-inbox-'+size+'.png'),fullPage:width===390});
   if(width===1440||width===390){
     await page.goto(origin+'/boarding-pass/');await page.evaluate(()=>Promise.all([...document.images].map(i=>i.decode())));
     assert.equal(await page.locator('a.cta').getAttribute('href'),'/confirm-boarding/');

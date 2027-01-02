@@ -9,10 +9,10 @@ const root=fileURLToPath(new URL('../dist-direct/',import.meta.url));
 assert.ok(process.env.PMC_STAGE_DIR,'Set a fresh PMC_STAGE_DIR');
 const target=resolve(process.env.PMC_STAGE_DIR);
 mkdirSync(target,{recursive:false});
-for(const dir of ['email-assets','boarding-pass','boarding-confirmed','confirm-boarding','unsubscribe','unsubscribed','privacy'])mkdirSync(resolve(target,dir));
+for(const dir of ['email-assets','boarding-pass','check-your-inbox','boarding-confirmed','confirm-boarding','unsubscribe','unsubscribed','privacy'])mkdirSync(resolve(target,dir));
 const read=path=>readFileSync(resolve(root,path),'utf8');
 const write=(path,data)=>writeFileSync(resolve(target,path),data);
-for(const path of ['favicon.svg','boarding.css','design-system.css','Geist-Variable.woff2','GeistMono-Variable.woff2','OFL.txt','hero-ui.js','email-assets/logo-v1.png','email-assets/runway-v1.png'])cpSync(resolve(root,path),resolve(target,path));
+for(const path of ['favicon.svg','boarding.css','design-system.css','Geist-Variable.woff2','GeistMono-Variable.woff2','OFL.txt','hero-ui.js','email-assets/logo-v1.png','email-assets/runway-v1.png','email-assets/logo-v2.png','email-assets/runway-v2.png'])cpSync(resolve(root,path),resolve(target,path));
 const meta='<meta name="robots" content="noindex,nofollow,noarchive">';
 const banner='<div style="background:#FAF9F6;color:#57534E;text-align:center;padding:8px;font:14px Arial,sans-serif">PRIVATE SYNTHETIC PREVIEW — no real subscription or email</div>';
 // Keep the revised homepage layout and client code; strip search/verification metadata and install a no-network fixture before the client.
@@ -29,13 +29,13 @@ const client=read('waitlist.js').replace('https://challenges.cloudflare.com/turn
 assert.ok(client.includes('/staging-verification.js')&&!client.includes('https://challenges.cloudflare.com'));
 write('waitlist.js',client);
 // Do not delegate any call to native fetch. The original submit handler exercises its actual pending/retry state,
-// but the synthetic response cannot claim a real subscription, save input, or send email.
+// and the synthetic response exercises navigation without saving input or sending email.
 write('staging-fixture.js',String.raw`'use strict';
 window.fetch=async (path,options={})=>{
  if(path==='/api/waitlist/config'&&(!options.method||options.method==='GET'))return new Response(JSON.stringify({enabled:true,siteKey:'fixture-only'}),{headers:{'Content-Type':'application/json'}});
  if(path==='/api/waitlist'&&options.method==='POST'){
    await new Promise(resolve=>setTimeout(resolve,500));
-   return new Response(JSON.stringify({ok:false,retry:true,message:'Private staging: no signup created and no email was sent.'}),{status:400,headers:{'Content-Type':'application/json'}});
+   return new Response(JSON.stringify({ok:true,message:'Private staging: no signup created and no email was sent.'}),{status:202,headers:{'Content-Type':'application/json'}});
  }
  throw new Error('Network disabled in private staging');
 };
@@ -73,7 +73,7 @@ button.addEventListener('click',()=>{
  window.setTimeout(()=>window.location.assign(panel.dataset.action==='confirm'?'/boarding-confirmed/':'/unsubscribed/'),350);
 });
 `);
-for(const name of ['boarding-confirmed','unsubscribed']){
+for(const name of ['check-your-inbox','boarding-confirmed','unsubscribed']){
  const page=read(name+'/index.html').replace(/<script[^>]*><\/script>/g,'').replace('id="verified" hidden','id="verified"').replace('id="unverified"','id="unverified" hidden').replace('</header>',previewLabel+'</header>');
  write(name+'/index.html',page);
 }
@@ -88,7 +88,7 @@ write('_headers',`/*
   Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 `);
-const expected=['404.html','Geist-Variable.woff2','GeistMono-Variable.woff2','OFL.txt','_headers','boarding-confirmed/index.html','boarding-pass/index.html','confirm-boarding/index.html','unsubscribe/index.html','boarding.css','design-system.css','email-assets/logo-v1.png','email-assets/runway-v1.png','favicon.svg','hero-ui.js','index.html','privacy/index.html','robots.txt','staging-action.js','staging-fixture.js','staging-verification.js','unsubscribed/index.html','waitlist.js'].sort();
+const expected=['404.html','Geist-Variable.woff2','GeistMono-Variable.woff2','OFL.txt','_headers','boarding-confirmed/index.html','check-your-inbox/index.html','boarding-pass/index.html','confirm-boarding/index.html','unsubscribe/index.html','boarding.css','design-system.css','email-assets/logo-v1.png','email-assets/runway-v1.png','email-assets/logo-v2.png','email-assets/runway-v2.png','favicon.svg','hero-ui.js','index.html','privacy/index.html','robots.txt','staging-action.js','staging-fixture.js','staging-verification.js','unsubscribed/index.html','waitlist.js'].sort();
 assert.deepEqual(readdirSync(target,{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>resolve(e.parentPath||e.path,e.name).slice(target.length+1)).sort(),expected);
 for(const path of expected.filter(p=>p.endsWith('.html')&&p!=='index.html')){
  const page=readFileSync(resolve(target,path),'utf8');
