@@ -151,6 +151,11 @@ jobs:
                curl -fsS --max-time 15 "$PRODUCTION_URL/privacy/" >/dev/null &&
                curl -fsS --max-time 15 "$PRODUCTION_URL/boarding-confirmed/" | grep -Fq 'Boarding confirmed.' &&
                curl -fsS --max-time 15 "$PRODUCTION_URL/unsubscribed/" | grep -Fq 'Boarding list updated.' &&
+               curl -fsS --max-time 15 "$PRODUCTION_URL/check-your-inbox/" | grep -Fq 'Check your inbox.' &&
+               curl -fsS --max-time 15 "$PRODUCTION_URL/email-assets/logo-v2.png" -o /tmp/pmc-logo-v2.png &&
+               cmp /tmp/pmc-logo-v2.png prelaunch/dist-direct/email-assets/logo-v2.png &&
+               curl -fsS --max-time 15 "$PRODUCTION_URL/email-assets/runway-v2.png" -o /tmp/pmc-banner-v2.png &&
+               cmp /tmp/pmc-banner-v2.png prelaunch/dist-direct/email-assets/runway-v2.png &&
                curl -fsS --max-time 15 "$PRODUCTION_URL/email-assets/logo-v1.png" -o /tmp/pmc-logo.png &&
                cmp /tmp/pmc-logo.png prelaunch/dist-direct/email-assets/logo-v1.png &&
                curl -fsS --max-time 15 "$PRODUCTION_URL/email-assets/runway-v1.png" -o /tmp/pmc-banner.png &&
@@ -189,7 +194,7 @@ jobs:
             missing_status="$(curl -sS --max-time 20 -o /tmp/pmc-404.html -w '%{http_code}' "$PRODUCTION_URL/seo-missing-route-${GITHUB_RUN_ID}")" || return 1
             [[ "$missing_status" == 404 ]] || return 1
             grep -Fq 'Page not found' /tmp/pmc-404.html || return 1
-            for path in privacy confirm-boarding unsubscribe boarding-confirmed unsubscribed; do
+            for path in privacy check-your-inbox confirm-boarding unsubscribe boarding-confirmed unsubscribed; do
               curl -fsS --max-time 20 -D /tmp/pmc-private.headers "$PRODUCTION_URL/$path/" -o /tmp/pmc-private.html || return 1
               grep -Eiq '^x-robots-tag:.*noindex' /tmp/pmc-private.headers || return 1
               grep -Fq 'name="robots" content="noindex,nofollow,noarchive"' /tmp/pmc-private.html || return 1

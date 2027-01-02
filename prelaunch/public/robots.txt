@@ -3,6 +3,7 @@
 User-agent: Googlebot
 User-agent: Bingbot
 Disallow: /api/
+Disallow: /check-your-inbox
 Disallow: /confirm-boarding
 Disallow: /unsubscribe
 Disallow: /boarding-confirmed
@@ -14,6 +15,7 @@ User-agent: facebookexternalhit
 User-agent: LinkedInBot
 Allow: /$
 Allow: /email-assets/runway-v1.png
+Allow: /email-assets/runway-v2.png
 Disallow: /
 
 User-agent: *
