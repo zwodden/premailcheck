@@ -3,7 +3,7 @@
 body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}
 header,main,footer{display:grid;grid-template-columns:repeat(var(--grid-columns),minmax(0,1fr));column-gap:var(--grid-gap);margin-inline:var(--grid-margin)}
 header,footer{align-items:center;padding-block:var(--space-24)}
-.brand{grid-column:1/span 5;display:inline-flex;gap:var(--space-16);align-items:center;color:var(--ink);text-decoration:none;font-size:var(--size-body);font-weight:600;line-height:1.5;letter-spacing:-.025em;justify-self:start}
+.brand{grid-column:1/span 5;display:inline-flex;gap:var(--space-8);align-items:center;color:var(--ink);text-decoration:none;font-size:var(--size-body);font-weight:600;line-height:1.5;letter-spacing:-.025em;justify-self:start}
 .brand img{width:32px;height:32px;display:block;flex:none}
 main{align-items:center;padding-block:var(--space-24);min-width:0}
 .card{grid-column:1/span 5;min-width:0}
@@ -30,6 +30,28 @@ footer a{grid-column:8/-1;justify-self:end}
 [hidden]{display:none!important}
 @media(min-width:961px) and (max-height:820px){header,footer,main{padding-block:var(--space-16)}}
 @media(min-width:961px) and (max-height:700px){:root{--size-headline:clamp(2.25rem,4vw,3rem)}header,footer,main{padding-block:var(--space-8)}}
-@media(max-width:960px){header,footer{padding-block:var(--space-16)}.brand{grid-column:1/-1;gap:var(--space-8)}.card{grid-column:1/-1}footer span{grid-column:1/span 2}footer a{grid-column:3/-1}}
+@media(max-width:960px){header,footer{padding-block:var(--space-16)}.brand{grid-column:1/-1}.card{grid-column:1/-1}footer span{grid-column:1/span 2}footer a{grid-column:3/-1}}
 @media(min-width:601px) and (max-width:960px){.card{grid-column:1/span 3}}
 @media(prefers-reduced-motion:reduce){button,.primary,a{transition:none!important}button:not(:disabled):active,.primary:active{transform:none}}
+
+/* One lightweight, decorative mail flight. Right-side grid, then below the CTA on phones. */
+.mail-flight{grid-column:8/-1;display:block;inline-size:100%;block-size:auto;min-width:0;justify-self:center;align-self:center;pointer-events:none}
+.flight-trail{stroke:var(--line);opacity:.7}
+.flight-guide{stroke:var(--line);opacity:.35}
+.flight-envelope{stroke:var(--ink);fill:var(--canvas)}
+.plane-sheet{stroke:var(--ink);fill:var(--canvas)}
+.plane-fold,.plane-crease{stroke:var(--ink)}
+.plane-accent{stroke:var(--accent)}
+.mail-flight--animated .flight-plane{transform-origin:0 0;animation:mail-flight-in 1.7s var(--motion-ease) both}
+@keyframes mail-flight-in{
+  0%{transform:translate(40px,257px) rotate(-38deg) scale(.76)}
+  36%{transform:translate(142px,108px) rotate(-5deg) scale(.9)}
+  72%{transform:translate(222px,134px) rotate(16deg)}
+  100%{transform:translate(282px,155px) rotate(-9deg)}
+}
+@media(max-width:960px){
+  main:has(.mail-flight){align-content:center;row-gap:var(--space-24)}
+  .mail-flight{grid-column:1/-1;max-block-size:176px}
+}
+@media(min-width:601px) and (max-width:960px){.mail-flight{grid-column:1/span 3}}
+@media(prefers-reduced-motion:reduce){.mail-flight--animated .flight-plane{animation:none}}

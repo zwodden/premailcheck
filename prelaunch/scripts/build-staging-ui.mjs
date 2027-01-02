@@ -34,7 +34,6 @@ write('staging-fixture.js',String.raw`'use strict';
 window.fetch=async (path,options={})=>{
  if(path==='/api/waitlist/config'&&(!options.method||options.method==='GET'))return new Response(JSON.stringify({enabled:true,siteKey:'fixture-only'}),{headers:{'Content-Type':'application/json'}});
  if(path==='/api/waitlist'&&options.method==='POST'){
-   await new Promise(resolve=>setTimeout(resolve,500));
    return new Response(JSON.stringify({ok:true,message:'Private staging: no signup created and no email was sent.'}),{status:202,headers:{'Content-Type':'application/json'}});
  }
  throw new Error('Network disabled in private staging');
