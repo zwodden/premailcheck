@@ -81,6 +81,7 @@ footer span{grid-column:1/-1}
 .required-marker{color:var(--ink)}
 .consent-warning:empty{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .consent-warning:not(:empty){position:fixed;z-index:5;inset:auto var(--grid-margin) var(--space-24) auto;max-width:min(40ch,calc(100% - 2 * var(--grid-margin)));padding:var(--space-16);border:1px solid var(--line);border-radius:var(--space-8);background:var(--ink);color:var(--canvas);font-size:var(--size-small);line-height:1.5;box-shadow:0 4px 16px #11182720}
+@media(max-width:960px){.consent-warning:not(:empty){position:static;max-width:50ch;margin:var(--space-8) 0 var(--space-8)}}
 .consent input[aria-invalid=true]{outline:2px solid var(--ink);outline-offset:3px}
 .waitlist button{display:flex;align-items:center;justify-content:center;gap:var(--space-8);width:100%;min-height:48px;margin-top:var(--space-16);padding:var(--space-8) var(--space-16);border:0;border-radius:var(--space-8);background:var(--accent);color:var(--canvas);font:600 var(--size-body)/1.5 var(--sans);cursor:pointer;transition:background-color var(--motion-time) var(--motion-ease),transform var(--motion-time) var(--motion-ease)}
 .waitlist button:disabled{background:var(--muted);color:var(--canvas);cursor:not-allowed}
