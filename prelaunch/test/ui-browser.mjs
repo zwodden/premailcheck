@@ -175,7 +175,7 @@ try{
    const loading=await styles(page);assert.equal(await button.getAttribute('aria-busy'),'true');assert.equal(await button.isDisabled(),true);
    assert.equal(await page.locator('.button-label').innerText(),'Join the boarding list');
    const pendingButton=await button.boundingBox();for(const key of ['width','height','x','y'])assert.ok(Math.abs(initialButton[key]-pendingButton[key])<1,'loading button moved '+key);
-   assert.equal(await page.locator('.button-arrow').evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
+   assert.equal(await page.locator('.button-arrow').evaluate(el=>window.getComputedStyle(el,'::after').animationName),'none');
    assert.equal(await page.locator('#captcha').isVisible(),true);
    assert.ok(ratio(loading.button.foreground,loading.button.background)>=4.5);await screenshot(page,'loading-'+viewport.width);
    await releasePost(state,1);
@@ -207,7 +207,7 @@ try{
      await m.mouse.move(1,1);await m.mouse.up();assert.equal(motion.state.posts,0);
      gesture={mouseHoverArrowPx:2,pressScale:.97,hoverContrast:ratio(hs.button.foreground,hs.button.background)};
    }else{
-     await m.getByRole('button').tap();await m.waitForFunction(()=>document.querySelector('button').dataset.state==='loading');assert.equal(await m.locator('.button-arrow').evaluate(el=>getComputedStyle(el,'::after').animationName),'waitlist-spin');await releasePost(motion.state,1);await m.waitForFunction(()=>document.querySelector('button').dataset.state==='error');gesture={touchTap:'passed'};
+     await m.getByRole('button').tap();await m.waitForFunction(()=>document.querySelector('button').dataset.state==='loading');assert.equal(await m.locator('.button-arrow').evaluate(el=>window.getComputedStyle(el,'::after').animationName),'waitlist-spin');await releasePost(motion.state,1);await m.waitForFunction(()=>document.querySelector('button').dataset.state==='error');gesture={touchTap:'passed'};
    }
    cases.push({variant:'motion',width:viewport.width,reveal,syntheticCLS:shifts,gesture});await motion.context.close();
    const fallback=await open(viewport,{javaScriptEnabled:false});
