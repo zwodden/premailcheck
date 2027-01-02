@@ -39,7 +39,7 @@ async function open(viewport,{variant='after',reducedMotion='reduce',javaScriptE
      return route.fulfill(state.posts===1?{status:400,json:{ok:false,code:'TEST',message:'Synthetic error — no message sent.',retry:true}}:{status:202,json:{ok:true,message:'Synthetic success — no message sent.'}});
    }
    if(url.pathname.startsWith('/api/'))return route.abort();
-   const relative=url.pathname==='/'?'index.html':url.pathname.slice(1);
+   const relative=url.pathname.endsWith('/')?url.pathname.slice(1)+'index.html':url.pathname.slice(1);
    const path=resolve(root,relative);
    if(!path.startsWith(root+'/'))return route.abort();
    const file=variant==='before'&&baseline&&baseKeys.includes(relative)?resolve(baseline,relative):path;
@@ -154,7 +154,11 @@ try{
    await screenshot(page,'grid-'+viewport.width);
    await page.locator('body').press('g');assert.equal(await page.locator('#pmc-grid-overlay').count(),0);
    await page.locator('#email').focus();await page.keyboard.press('g');assert.equal(await page.locator('#pmc-grid-overlay').count(),0);
-   await page.locator('#email').fill('synthetic@example.com');await page.locator('input[name=consent]').check();
+   await page.locator('#email').fill('invalid');assert.equal(await page.getByRole('button').isDisabled(),true);
+   await page.locator('#email').fill('synthetic@example.com');
+   await page.getByRole('button').click();assert.match(await page.locator('#consent-warning').innerText(),/required consent box/);assert.equal(state.posts,0);assert.equal(await page.locator('input[name=consent]').getAttribute('aria-invalid'),'true');
+   await screenshot(page,'consent-warning-'+viewport.width);
+   await page.locator('input[name=consent]').check();assert.equal(await page.locator('#consent-warning').textContent(),'');
    const button=page.getByRole('button');assert.equal(await button.isEnabled(),true);
    const enabled=await styles(page);assert.ok(ratio(enabled.button.foreground,enabled.button.background)>=4.5);
    await screenshot(page,'enabled-'+viewport.width);
@@ -166,17 +170,23 @@ try{
    assert.equal(focus.visible,true);assert.equal(focus.width,'3px');assert.ok(ratio(focus.color,disabled.canvas)>=3);
    // Mouse hover/press need normal motion; reduced-motion context must not translate.
    await button.hover();assert.equal(await page.locator('.button-arrow').evaluate(el=>window.getComputedStyle(el).transform),'none');
+   const initialButton=await button.boundingBox();
    await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('button').dataset.state==='loading');
    const loading=await styles(page);assert.equal(await button.getAttribute('aria-busy'),'true');assert.equal(await button.isDisabled(),true);
+   assert.equal(await page.locator('.button-label').innerText(),'Join the boarding list');
+   const pendingButton=await button.boundingBox();for(const key of ['width','height','x','y'])assert.ok(Math.abs(initialButton[key]-pendingButton[key])<1,'loading button moved '+key);
+   assert.equal(await page.locator('.button-arrow').evaluate(el=>window.getComputedStyle(el,'::after').animationName),'none');
+   assert.equal(await page.locator('#captcha').isVisible(),true);
    assert.ok(ratio(loading.button.foreground,loading.button.background)>=4.5);await screenshot(page,'loading-'+viewport.width);
    await releasePost(state,1);
    await page.waitForFunction(()=>document.querySelector('button').dataset.state==='error');assert.equal(await page.locator('.button-label').innerText(),'Try again');
    assert.equal(await button.isEnabled(),true);const error=await styles(page);assert.ok(ratio(error.button.foreground,error.button.background)>=4.5);await screenshot(page,'error-'+viewport.width);
    await button.click();await page.waitForFunction(()=>document.querySelector('button').dataset.state==='loading');await releasePost(state,2);
-   await page.waitForFunction(()=>document.querySelector('button').dataset.state==='success');
-   assert.equal(await button.isDisabled(),true);assert.equal(await button.innerText(),'Check your inbox ✓');assert.equal(await page.locator('#captcha').isVisible(),false);
-   const success=await styles(page);assert.ok(ratio(success.button.foreground,success.button.background)>=4.5);await screenshot(page,'success-'+viewport.width);
-   cases.push({variant:'after',width:viewport.width,typography,grid:layout,lines:wraps,colors:{disabled:disabledRatios,enabled:ratio(enabled.button.foreground,enabled.button.background),loading:ratio(loading.button.foreground,loading.button.background),error:ratio(error.button.foreground,error.button.background),success:ratio(success.button.foreground,success.button.background),focus:ratio(focus.color,disabled.canvas)},states:['disabled','enabled','keyboard focus','Enter','loading','error/retry','success'],syntheticPosts:state.posts});
+   await page.waitForURL('**/check-your-inbox/');
+   assert.equal(await page.getByRole('heading',{name:'Check your inbox.'}).isVisible(),true);
+   assert.equal(await page.locator('a.primary').getAttribute('href'),'/');
+   await screenshot(page,'success-'+viewport.width);
+   cases.push({variant:'after',width:viewport.width,typography,grid:layout,lines:wraps,colors:{disabled:disabledRatios,enabled:ratio(enabled.button.foreground,enabled.button.background),loading:ratio(loading.button.foreground,loading.button.background),error:ratio(error.button.foreground,error.button.background),focus:ratio(focus.color,disabled.canvas)},states:['disabled','missing consent warning','enabled','keyboard focus','Enter','loading','error/retry','success'],syntheticPosts:state.posts});
    await context.close();
    // Normal-motion entrance, mouse hover/press or touch, accessibility and fallback.
    const motion=await open(viewport,{reducedMotion:'no-preference',touch:viewport.width===390});
@@ -197,7 +207,7 @@ try{
      await m.mouse.move(1,1);await m.mouse.up();assert.equal(motion.state.posts,0);
      gesture={mouseHoverArrowPx:2,pressScale:.97,hoverContrast:ratio(hs.button.foreground,hs.button.background)};
    }else{
-     await m.getByRole('button').tap();await m.waitForFunction(()=>document.querySelector('button').dataset.state==='loading');await releasePost(motion.state,1);await m.waitForFunction(()=>document.querySelector('button').dataset.state==='error');gesture={touchTap:'passed'};
+     await m.getByRole('button').tap();await m.waitForFunction(()=>document.querySelector('button').dataset.state==='loading');assert.equal(await m.locator('.button-arrow').evaluate(el=>window.getComputedStyle(el,'::after').animationName),'waitlist-spin');await releasePost(motion.state,1);await m.waitForFunction(()=>document.querySelector('button').dataset.state==='error');gesture={touchTap:'passed'};
    }
    cases.push({variant:'motion',width:viewport.width,reveal,syntheticCLS:shifts,gesture});await motion.context.close();
    const fallback=await open(viewport,{javaScriptEnabled:false});

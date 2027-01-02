@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
-  <rect width="32" height="32" rx="7" fill="#111827"/>
-  <rect x="5" y="8" width="22" height="16" rx="2.5" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M6 9L12.8 15.2" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
-  <path d="M12.8 15.2L16 18.2L26 9.2" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-28 -78 336 336" width="32" height="32" fill="none"><rect x="-28" y="-78" width="336" height="336" rx="72" fill="#111827"/>
+    <!-- Unbroken rounded rectangle envelope -->
+    <rect x="0" y="0" width="280" height="180" rx="24" stroke="#FFFFFF" stroke-width="20" stroke-linejoin="round"/>
+    <!-- Left upper flap line -->
+    <path d="M7 7L91 85" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round"/>
+    <!-- Bottom folds -->
+    <path d="M7 173L85 102M273 173L189 97" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round"/>
+    <!-- Emerald checkmark contained inside, hitting the inner top-right corner boundary -->
+    <path d="M91 85L133 125L265 14" stroke="#34D399" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+  
 </svg>
